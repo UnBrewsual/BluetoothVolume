@@ -2,6 +2,8 @@
 
 ![Bluetooth Volume icon](docs/icon.png)
 
+<img src="docs/screenshot.png" alt="Bluetooth Volume screenshot" width="360">
+
 A single-purpose Android app that remembers a media volume level for each of your paired Bluetooth devices, and applies it automatically when that device connects.
 
 Your car wants 80%. Your earbuds want 40%. Your speaker wants something else entirely. Bluetooth Volume stops the volume roulette every time you switch devices.
