@@ -60,6 +60,7 @@ fun BluetoothVolumeScreen(
     val hiddenDevices = pairedDevices.filter { it.isHidden }
     val visibleDevices = pairedDevices.filter { !it.isHidden }
     val hiddenCount = hiddenDevices.size
+    val isNormal = permissionGranted && bluetoothOn && adapterAvailable
 
     Scaffold(
         topBar = {
@@ -91,15 +92,28 @@ fun BluetoothVolumeScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            // Status Card
-            StatusCard(
-                permissionGranted = permissionGranted,
-                bluetoothOn = bluetoothOn,
-                adapterAvailable = adapterAvailable,
-                lastAppliedEvent = lastAppliedEvent
-            )
+            // Status Display: Small muted line if normal, or warning card if issue
+            if (isNormal) {
+                val lastEventText = lastAppliedEvent?.let {
+                    "Last applied: ${it.deviceName} → ${it.volumePercent}% at ${it.timestampFormatted}"
+                } ?: "Last applied: None"
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = lastEventText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            } else {
+                WarningStatusCard(
+                    permissionGranted = permissionGranted,
+                    bluetoothOn = bluetoothOn,
+                    adapterAvailable = adapterAvailable,
+                    lastAppliedEvent = lastAppliedEvent
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             // Show hidden toggle (only when permission is granted and BT is on and there are paired devices)
             if (permissionGranted && bluetoothOn && pairedDevices.isNotEmpty()) {
@@ -218,7 +232,7 @@ fun BluetoothVolumeScreen(
 }
 
 @Composable
-fun StatusCard(
+fun WarningStatusCard(
     permissionGranted: Boolean,
     bluetoothOn: Boolean,
     adapterAvailable: Boolean,
@@ -227,42 +241,27 @@ fun StatusCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.errorContainer
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = "Status",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Permission status
-            val permText = if (permissionGranted) "Permission: Granted" else "Permission: Denied"
-            val permColor = if (permissionGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            Text(
-                text = permText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = permColor
-            )
-
-            // Bluetooth state
-            val btText = when {
-                !adapterAvailable -> "Bluetooth: Unavailable"
-                bluetoothOn -> "Bluetooth: On"
-                else -> "Bluetooth: Off"
+            val warningText = when {
+                !adapterAvailable -> "Bluetooth is unavailable on this device."
+                !permissionGranted -> "Bluetooth permission is off. The app can't see your devices."
+                !bluetoothOn -> "Bluetooth is off. Turn it on for volume automation to work."
+                else -> ""
             }
-            val btColor = if (bluetoothOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-            Text(
-                text = btText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = btColor
-            )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            if (warningText.isNotEmpty()) {
+                Text(
+                    text = warningText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
 
-            // Last applied event
             val lastEventText = lastAppliedEvent?.let {
                 "Last applied: ${it.deviceName} → ${it.volumePercent}% at ${it.timestampFormatted}"
             } ?: "Last applied: None"
@@ -270,8 +269,7 @@ fun StatusCard(
             Text(
                 text = lastEventText,
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
             )
         }
     }
